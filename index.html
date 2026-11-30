@@ -1878,6 +1878,35 @@ function middagstype(t){
   for(const k of ['fetfisk','hvitfisk','skalldyr','kylling','rodt']){if(finn(MIDDAG_RE[k],ren.toLowerCase()).length)return k;}
   return 'annet';
 }
+/* ---- egg og proteinkilder (lagt inn 30.11.2026) ----
+   Terje (svar uke 37–38): «Er det ikke eggemiddag som da bør være 3 egg og poteter, så aldri tenk mere enn ett egg pr dag.»
+   Lest bokstavelig: vanlig dag høyst 1 egg; eggmiddag-dag høyst 3 egg i middagen og 1 på brødet. Ingen ukegrense fra Terje.
+   Terje: én proteinkilde per måltid – kjøtt, fisk/skalldyr, egg, ost, rømme/skyr/yoghurt og bønner teller (svar 31.10 og 10.11).
+   Brødmåltid: ett proteinpålegg per skive er greit. Melk telles ikke her (den har egen regel). */
+const EGG_ORD_RE=/(?<![\p{L}])(?:egg|eggene)(?![\p{L}])/giu;
+const EGG_ANT_RE=new RegExp('(?<!['+L+'])('+TALL+')\\s+(?:(?:hard|bløt)?kokte?\\s+|stekte?\\s+|små\\s+|store\\s+|hele\\s+)?$','iu');
+const EGG_RETT_RE=/(?<![\p{L}])(?:eggerøre|omelett|bondeomelett|speilegg|egg\s*og\s*bacon)(?![\p{L}])/iu;
+function eggAntall(t){
+  const lav=t.toLowerCase();let n=0,tall_funnet=false;
+  finn(EGG_ORD_RE,lav).forEach(x=>{const m=lav.slice(Math.max(0,x.index-30),x.index).match(EGG_ANT_RE);if(m){n+=Math.min(6,tall(m[1]));tall_funnet=true;}else n+=1;});
+  if(!tall_funnet&&EGG_RETT_RE.test(lav))n+=/speilegg/.test(lav)?1:2;   // eggerøre/omelett uten antall regnes som 2 egg
+  return n;
+}
+const PROTEINKILDER={
+  'kjøtt':ordRe(MIDDAG_ORD.rodt.filter(w=>w!=='and').concat(MIDDAG_ORD.kylling,RODT_PAALEGG_ORD,['kyllingpålegg','kalkunpålegg','kalkun','kjøttpålegg'])),
+  'fisk':ordRe(MIDDAG_ORD.fetfisk.concat(MIDDAG_ORD.hvitfisk,MIDDAG_ORD.skalldyr,FETFISK_PAALEGG_ORD,['tunfisk','fisk','krabbeskjell','reker'])),
+  'egg':/(?<![\p{L}])(?:egg|eggene|eggerøre|omelett|bondeomelett|speilegg)(?![\p{L}])/giu,
+  'ost':ordRe(['ost','lettost','gulost','norvegia','jarlsberg','smøreost','cottage cheese','cottage','brunost','geitost','parmesan','feta','fetaost','mozzarella','philadelphia','kremost','halloumi','mager ost','lett ost']),
+  'rømme/skyr':ordRe(['rømme','lettrømme','seterrømme','kesam','skyr','yoghurt','raita','crème fraîche','creme fraiche','kvarg']),
+  'bønner':ordRe(['bønner','bønneblanding','kikerter','linser','bønnesalat','hummus'])
+};
+const IKKE_PROTEIN_RE=/grønne bønner|aspargesbønner|brekkbønner|kjøttkraft|fiskesaus/giu;
+const SKIVE_RE=new RegExp('(?<!['+L+'])('+TALL+')\\s+(?:små\\s+|store\\s+|stor\\s+|liten\\s+|lite\\s+)?skiver?(?!['+L+'])(?!\\s+(?:røkelaks|røkt|laks|ost|lettost|gulost|skinke|salami|servelat|spekepølse|kalkun|kylling|roastbiff|rullepølse|fårepølse|ananas|agurk|tomat))','giu');
+function proteinkilder(t){
+  const ren=uteAvDrikke(t).toLowerCase().replace(IKKE_PROTEIN_RE,' ');
+  return Object.keys(PROTEINKILDER).filter(k=>finn(PROTEINKILDER[k],ren).length);
+}
+function skiverIMaaltid(t){let n=0;finn(SKIVE_RE,t.toLowerCase()).forEach(x=>{n+=tall(x[1]);});return n;}
 function uteAvDrikke(t){
   return t.replace(new RegExp('(?<!['+L+'])(?:'+TALL+')?\\s*(?:(?:store?|lite|halvt|halve)\\s+)?(?:glass|krus|kopp|kopper|liter|l|dl|boks|flaske)\\s+(?:med\\s+)?(?:(?:syrnet|surnet|skummet)\\s+)?(?:vann|te|kaffe|melk|skummet\\s?melk|skummetmelk|lettmelk|kulturmelk|appelsinjuice|juice|ramløsa|farris|sodastream|kullsyrevann)[^.,]*','giu'),' ')
     .replace(/(?:\d|[oO])[,.]\d+\s+(?:med\s+)?vann/giu,' ').replace(/halv\s?liter\s+vann/giu,' ').replace(/kl\.\s*\d{1,2}[:.]\d{2}\s*[–-]?/g,' ');
@@ -1945,7 +1974,12 @@ function analyserDag(ds){
     if(finn(FETFISK_PAALEGG_RE,lav).length){fetfiskP++;fetfiskSkiver+=skiverMed(lav,FETFISK_PAALEGG_ORD);}
     if(finn(RODT_PAALEGG_RE,lav).length)rodtSkiver+=skiverMed(lav,RODT_PAALEGG_ORD);
   });
-  const r={ds,felt,middag,mType,mTypeAuto,
+  const eggM=middag?eggAntall(middag.t):0;
+  const egg=felt.reduce((s,f)=>s+eggAntall(f.t),0),eggBrod=egg-eggM;
+  const eggmiddag=!!(middag&&(EGG_RETT_RE.test(middag.t.toLowerCase())||eggM>=2));
+  const protein=felt.map(f=>{const k=proteinkilder(f.t);const erMiddag=!!(middag&&f.k===middag.k);const skiver=erMiddag?0:Math.max(1,skiverIMaaltid(f.t));
+    return {k:f.k,kilder:k,skiver,for_mange:erMiddag?k.length>1:k.length>skiver};});
+  const r={ds,felt,middag,mType,mTypeAuto,egg,eggM,eggBrod,eggmiddag,protein,
     maltider:felt.length,
     melk:Math.max(0,melk+(just.melk||0)),
     gront:Math.max(0,gront+(just.gront||0)),
@@ -1988,6 +2022,11 @@ function merknaderFor(a,m){
   Object.keys(sett).forEach(f=>{if(sett[f]>1)ut.push({type:'terje',tekst:'To ganger '+f+' i dag (Terje: ikke to like frukter samme dag)'});});
   Object.keys(a.fruktPerFelt).forEach(k=>{if(a.fruktPerFelt[k].length>1)ut.push({type:'terje',felt:k,tekst:navn(k)+': to frukter i samme måltid (Terje: unngå)'});});
   if(a.middag&&a.mType!=='ingen'&&!KARBO_MIDDAG_RE.test(uteAvDrikke(a.middag.t)))ut.push({type:'terje',felt:a.middag.k,tekst:navn(a.middag.k)+' (middag): ingen poteter, pasta, ris eller brød (Terje: karbohydrat til middagen)'});
+  if(a.eggmiddag){
+    if(a.eggM>3)ut.push({type:'terje',tekst:tN(a.eggM)+' egg i middagen (Terje: 3 til eggmiddag)'});
+    if(a.eggBrod>1)ut.push({type:'terje',tekst:tN(a.eggBrod)+' egg på brødet i tillegg til eggmiddagen (Terje: høyst 1 om dagen)'});
+  }else if(a.egg>1)ut.push({type:'terje',tekst:tN(a.egg)+' egg i dag (Terje: høyst 1, eller 3 når middagen er egg)'});
+  a.protein.filter(p=>p.for_mange).forEach(p=>ut.push({type:'terje',felt:p.k,tekst:navn(p.k)+': '+p.kilder.length+' proteinkilder ('+p.kilder.join(', ')+')'+(a.middag&&p.k===a.middag.k?' (Terje: én per måltid)':' på '+p.skiver+' skive'+(p.skiver>1?'r':'')+' (Terje: ett proteinpålegg per skive)')}));
   if(a.fetfiskP&&a.mType==='fetfisk')ut.push({type:'terje',tekst:'Fet fisk både på brødet og til middag (Terje: ikke samme dag)'});
   // mine regler
   if(a.frukt>MAAL.fruktMaks)ut.push({type:'mine',tekst:tN(a.frukt)+' frukter i dag (din regel: maks 1 – ta bær eller grønt i stedet)'});
