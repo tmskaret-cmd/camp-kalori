@@ -1302,7 +1302,8 @@ async function sharePdf(r,opts){
     catch(e){if(e&&e.name!=='AbortError'){downloadBlob(blob,name);toast('Deling ble avbrutt – PDF-en er lastet ned i stedet');}}
   }else{
     downloadBlob(blob,name);
-    toast('Deling støttes ikke her – PDF-en er lastet ned. Adressen er kopiert.');
+    toast(erMac()?'PDF-en er lastet ned. Bruk «Send med Outlook» for e-post med PDF-en vedlagt.'
+      :'Deling støttes ikke her – PDF-en er lastet ned. Adressen er kopiert.');
   }
 }
 synkStempel();
@@ -2591,11 +2592,13 @@ function renderRapport(){
       +'<label class="grafvalg"><input type="checkbox" id="mgraf"'+(DB.profile.pdfGraf?' checked':'')+'>'
       +'<span>Ta med vektgraf til slutt i PDF-en<small>Viser alle veiinger så langt, med begge målbanene. Valget huskes.</small></span></label>'
       +'<div class="btnrow">'
-      +'<button class="btn" id="mpdfshare">Del PDF-rapport</button>'
+      +(erMac()?'<button class="btn" id="mpdfoutlook">Send med Outlook</button>':'')
+      +'<button class="btn'+(erMac()?' sec':'')+'" id="mpdfshare">Del PDF-rapport</button>'
       +'<button class="btn sec" id="mpdfdl">Last ned PDF</button>'
       +'<button class="btn sec" id="mcopy">Kopier teksten</button>'
       +'<a class="btn sec" id="mmail" href="#">Åpne i E-post</a></div>'
-      +'<div class="small" style="margin-top:8px">«Del PDF-rapport» åpner delingsarket – velg E-post, så ligger PDF-en klar som vedlegg med emnet ferdig utfylt, og Terjes adresse legges på utklippstavlen (lim inn i Til-feltet). «Åpne i E-post» har adresse og tekst ferdig utfylt, men uten bilder.</div>');
+      +'<div class="small" style="margin-top:8px">«Del PDF-rapport» åpner delingsarket – velg E-post, så ligger PDF-en klar som vedlegg med emnet ferdig utfylt, og Terjes adresse legges på utklippstavlen (lim inn i Til-feltet). «Åpne i E-post» har adresse og tekst ferdig utfylt, men uten bilder.'
+      +(erMac()?' <b>På Mac:</b> «Send med Outlook» laster ned PDF-en og åpner en ny e-post til Terje i Outlook med PDF-en vedlagt og emnet utfylt. Første gang spør Chrome om den får åpne Camp Kalori – svar ja.':'')+'</div>');
     if(photos.length){
       const g=document.getElementById('mph');
       photos.forEach(p=>{const u=URL.createObjectURL(p.blob);const im=document.createElement('img');im.src=u;im.alt=photoFileName(p);g.appendChild(im);});
@@ -2604,6 +2607,12 @@ function renderRapport(){
     const grafEl=document.getElementById('mgraf');
     const pdfOpts=()=>{DB.profile.pdfGraf=grafEl.checked;saveDB();return {graf:grafEl.checked};};
     document.getElementById('mpdfshare').addEventListener('click',()=>sharePdf(r,pdfOpts()));
+    const ol=document.getElementById('mpdfoutlook');
+    if(ol)ol.addEventListener('click',async()=>{
+      const {blob,name}=await buildReportPdf(r,pdfOpts());downloadBlob(blob,name);
+      toast('Åpner Outlook med PDF-en vedlagt …');
+      setTimeout(()=>{location.href='campkalori://rapport';},1200);
+    });
     document.getElementById('mpdfdl').addEventListener('click',async()=>{
       const {blob,name}=await buildReportPdf(r,pdfOpts());downloadBlob(blob,name);
     });
