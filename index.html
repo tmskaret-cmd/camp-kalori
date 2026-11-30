@@ -1788,13 +1788,22 @@ function tall(s){
 const TALL='(?:ca\\.?\\s*)?(?:\\d+(?:[,.]\\d+)?|[oO][,.]\\d+|½|¼|¾|et par|en|ein|ei|et|ett|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|halvt?|noen)';
 
 /* ---- ordlister ---- */
-const GRONT_RE=ordRe(['paprika'+'['+L+']*','agurk['+L+']*','tomat['+L+']*','cherrytomat['+L+']*','gulrot','gulrøtter','gulrøttene','brokkoli','blomkål','kål','rosenkål','grønnkål','spisskål','spinat','salat','grønn salat','salatblad['+L+']*','ruccola','isbergsalat','squash','aubergine','rødbet['+L+']*','purre['+L+']*','sopp','champignon['+L+']*','vårløk','rødløk','charlottløk','sjalottløk','løk','reddik['+L+']*','sukkererter','erter','asparges['+L+']*','aspargesbønner','brekkbønner','grønne bønner','selleri','stangselleri','sellerirot','pastinakk','kålrot','rotgrønnsak['+L+']*','grønnsak['+L+']*','fennikel','sukkermais','edamame']);
+const GRONT_RE=ordRe(['paprika'+'['+L+']*','agurk['+L+']*','tomat['+L+']*','cherrytomat['+L+']*','gulrot','gulrøtter','gulrøttene','brokkoli','blomkål','kål','rosenkål','grønnkål','spisskål','spinat','salat','grønn salat','salatblad['+L+']*','ruccola','isbergsalat','squash','aubergine','rødbet['+L+']*','purre['+L+']*','sopp','champignon['+L+']*','vårløk','rødløk','charlottløk','sjalottløk','løk','reddik['+L+']*','sukkererter','erter','asparges['+L+']*','aspargesbønner','brekkbønner','grønne bønner','selleri','stangselleri','sellerirot','pastinakk','kålrot','rotgrønnsak['+L+']*','grønnsak['+L+']*','fennikel','sukkermais','mais','babymais','edamame','brokkolini','broccolini','sjampinjong['+L+']*','['+L+']+sopp','oliven']);
+/* Oliven, mais, brokkolini og f.eks. portobellosopp lagt til 30.11.2026 (Tronds valg: oliven til sursilden teller som grønt). */
 const GRONT_UNNTAK=/saus|salsa|bønner$|ketchup|juice|suppe|puré|pure$|pesto|sild/;
 const BAER_ORD=['blåbær','bringebær','jordbær','bjørnebær','rips','solbær','tyttebær','multer','stikkelsbær','skogsbær','bærblanding','bær'];
 const BAER_RE=ordRe(BAER_ORD);
 const FRUKT_BASE={eple:'eple',epler:'eple',pære:'pære',pærer:'pære',banan:'banan',bananer:'banan',appelsin:'appelsin',appelsiner:'appelsin',klementin:'klementin',klementiner:'klementin',mandarin:'mandarin',mandariner:'mandarin',kiwi:'kiwi',plomme:'plomme',plommer:'plomme',plummer:'plomme',drue:'druer',druer:'druer',nektarin:'nektarin',nektariner:'nektarin',fersken:'fersken',mango:'mango',ananas:'ananas',melon:'melon',vannmelon:'melon',honningmelon:'melon',granateple:'granateple',dadler:'dadler',daddel:'dadler',aprikos:'aprikos',aprikoser:'aprikos',fiken:'fiken',sharonfrukt:'sharon',kirsebær:'kirsebær',moreller:'kirsebær',rosiner:'rosiner',grapefrukt:'grapefrukt'};
 const FRUKT_RE=ordRe(Object.keys(FRUKT_BASE));
 const SITRUS=new Set(['appelsin','klementin','mandarin','grapefrukt']);
+/* Frukt telles etter antall («to epler» = 2). To små klementiner/mandariner (og plommer, aprikoser, fiken) = én frukt (Tronds regel 30.11.2026).
+   Druer, bær-lignende og tørket frukt telles som én per gang uansett tall. */
+const FRUKT_TELLBAR=new Set(['eple','pære','banan','appelsin','klementin','mandarin','kiwi','plomme','nektarin','fersken','aprikos','fiken','sharon','mango','granateple','grapefrukt']);
+const FRUKT_HALV=new Set(['klementin','mandarin','plomme','aprikos','fiken']);   // små frukter: to = én porsjon (ca. 100 g)
+const FRUKT_ANT_RE=new RegExp('(?<!['+L+'])('+TALL+')\\s+(?:små\\s+|store\\s+|hele\\s+)?$','iu');
+function fruktMengde(lav,x){const b=FRUKT_BASE[x[0]];if(!b)return 0;let q=1;
+  if(FRUKT_TELLBAR.has(b)){const n=lav.slice(Math.max(0,x.index-25),x.index).match(FRUKT_ANT_RE);if(n)q=Math.min(4,tall(n[1]));}
+  return FRUKT_HALV.has(b)?q/2:q;}
 const JUICE_RE=/juice/i;
 /* Melk: «et glass skummetmelk», «et halvt glass syrnet skummetmelk», «1/2 glass surnet skummetmelk»,
    «et og et halvt glass melk», «2 dl skummet melk». Syrnet melk, kulturmelk og kefir teller som melk. */
@@ -1822,7 +1831,7 @@ const JUICE_BLANDET=/50\s*[\/:]\s*50|\/\s*vann|(?:og|med)\s+vann|blandet|halvt\s
 
 const MIDDAG_ORD={
   fetfisk:['laks','laksefilet','laksen','ørret','ørreten','makrell','kveite','røye','sild','sardiner','fet fisk'],
-  hvitfisk:['torsk','torskefilet','sei','hyse','kolje','brosme','lange','lyr','steinbit','uer','rødspette','flyndre','breiflabb','fiskekaker','fiskeboller','fiskegrateng','hvit fisk','klippfisk','bacalao','lutefisk'],
+  hvitfisk:['torsk','torskefilet','sei','hyse','kolje','brosme','lange','lyr','steinbit','uer','rødspette','flyndre','breiflabb','fiskekaker','fiskeboller','fiskegrateng','hvit fisk','klippfisk','bacalao','lutefisk','isgalt','lysing','skrei'],
   skalldyr:['reker','scampi','krabbe','hummer','kreps','sjøkreps','blåskjell','skjell','kamskjell','sjømat'],
   kylling:['kylling','kyllingfilet','kyllingbryst','kyllinglår','kyllingen','chicken','kalkun','kalkunfilet','kalkunbryst','kyllingkjøttdeig','kyllingdeig','kyllingkjøttdeigen','kalkundeig','kalkunkjøttdeig'],
   rodt:['lasagne','taco','bolognese','kjøttboller','kjøttkaker','kjøttdeig','karbonade','karbonader','karbonadedeig','biff','entrecote','indrefilet','ytrefilet','svin','svinekjøtt','svinefilet','svinekotelett','koteletter','kotelett','ribbe','pinnekjøtt','lam','lammekjøtt','fårikål','elg','elgkjøtt','elghakk','hakk','hjort','reinsdyr','reinskav','kjøtt','pølse','pølser','burger','hamburger','andebryst','and','gryte med kjøtt','bacon','skinkebiter']
@@ -1850,6 +1859,8 @@ const SKRIVEFEIL=[
   [/(?<![\p{L}\d])O,(\d)/gu,'0,$1','«O,» → «0,» (null, ikke bokstaven O)'],
   [/(?<![\p{L}])kl\.(\d)/giu,'kl. $1','mellomrom etter «kl.»'],
   [/(?<![\p{L}])T\.o\.m\. /gu,'Tom ','«T.o.m.» → «Tom» (betyr ellers «til og med»)'],
+  [/(?<![\p{L}])van(?![\p{L}])/giu,'vann','«van» → «vann»'],
+  [/(?<![\p{L}])et halv (skål|kopp|neve|bit|skive)(?![\p{L}])/giu,'en halv $1','«et halv» → «en halv»'],
   [/ {2,}/g,' ','doble mellomrom']
 ];
 
@@ -1886,7 +1897,7 @@ function analyserDag(ds){
   if(m.middag)mType=m.middag;
   const plan=(mType==='ingen'&&m.plan&&m.middag!=='ingen'&&ds>=dstr(today()))?m.plan:null;   // planlagt middag – gjelder bare til middagen er ført
   // grønt (maks 1 per småmåltid, 2 til middag), bær (porsjoner à 150 g), frukt
-  let gront=0,baer=0;const frukter=[];const fruktPerFelt={};
+  let gront=0,baer=0,fruktSum=0;const frukter=[];const fruktPerFelt={};
   alle.forEach(f=>{
     const lav=f.t.toLowerCase();
     const g=new Set(finn(GRONT_RE,lav).map(x=>x[0]).filter(w=>!GRONT_UNNTAK.test(w)).map(w=>w.slice(0,5)));
@@ -1898,7 +1909,8 @@ function analyserDag(ds){
       const gm=før.match(/(\d+)\s*(?:g|gram)\s+(?:\p{L}+\s+)?$/u),dl=før.match(/(\d+(?:[,.]\d+)?)\s*dl\s+(?:\p{L}+\s+)?$/u);
       baer+=gm?Math.max(1,Math.round(+gm[1]/150)):dl?Math.max(1,Math.round(tall(dl[1])/2.5)):1;
     });
-    const fs=new Set(finn(FRUKT_RE,lav).map(x=>FRUKT_BASE[x[0]]).filter(Boolean));
+    const fm=finn(FRUKT_RE,lav);fm.forEach(x=>{fruktSum+=fruktMengde(lav,x);});
+    const fs=new Set(fm.map(x=>FRUKT_BASE[x[0]]).filter(Boolean));
     fruktPerFelt[f.k]=[...fs];fs.forEach(x=>frukter.push(x));
   });
   // melk og vann
@@ -1933,13 +1945,12 @@ function analyserDag(ds){
     if(finn(FETFISK_PAALEGG_RE,lav).length){fetfiskP++;fetfiskSkiver+=skiverMed(lav,FETFISK_PAALEGG_ORD);}
     if(finn(RODT_PAALEGG_RE,lav).length)rodtSkiver+=skiverMed(lav,RODT_PAALEGG_ORD);
   });
-  const fruktAnt=frukter.length;
   const r={ds,felt,middag,mType,mTypeAuto,
     maltider:felt.length,
     melk:Math.max(0,melk+(just.melk||0)),
     gront:Math.max(0,gront+(just.gront||0)),
     baer:Math.max(0,baer+(just.baer||0)),
-    frukt:Math.max(0,fruktAnt+(just.frukt||0)),
+    frukt:Math.max(0,fruktSum+(just.frukt||0)),
     juiceGlass,juicePorsjon,
     vann:Math.max(0,Math.round((vann+(just.vann||0))*10)/10),
     juice:JUICE_RE.test(tekstAlle),
