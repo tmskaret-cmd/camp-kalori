@@ -116,6 +116,14 @@ label.f.klrow{display:flex;align-items:center;justify-content:space-between;gap:
 .datenav .cur{flex:1;text-align:center;font-weight:700;font-size:.95rem}
 .datenav .cur .wk{display:block;font-size:.7rem;color:var(--text-3);font-weight:400}
 .datenav button{background:#f1f0ed;color:var(--text);padding:8px 13px;border-radius:9px;font-size:1rem}
+.datenav button.uke{padding:8px 10px;color:var(--text-2,var(--text))}
+@media (max-width:420px){.datenav{gap:5px}.datenav button{padding:8px 10px}.datenav button.uke{padding:8px 8px}}
+details.repark{margin-top:14px}
+details.repark>summary{cursor:pointer;list-style:none;font-weight:700;font-size:.9rem;padding:8px 2px}
+details.repark>summary::-webkit-details-marker{display:none}
+details.repark>summary::before{content:'▸ ';color:var(--text-3)}
+details.repark[open]>summary::before{content:'▾ '}
+.repoverskrift{font-weight:700;font-size:.9rem;margin:12px 2px 6px}
 /* Lists */
 .list{display:flex;flex-direction:column;gap:8px}
 .li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:flex;gap:10px;align-items:flex-start}
@@ -1647,10 +1655,10 @@ function renderKosthold(){
   const m=DB.meals[ds]||{};
   const r=REPORTS.find(x=>ds>=x.from&&ds<=x.to);
   let html='<div class="datenav">'
-    +'<button data-nav="-1" aria-label="Forrige dag">‹</button>'
+    +'<button data-nav="-7" class="uke" aria-label="Forrige uke">«</button><button data-nav="-1" aria-label="Forrige dag">‹</button>'
     +'<div class="cur" style="position:relative">'+fmtLong(d)+'<span class="wk">uke '+w.week+(r?' · leveres '+fmt(r.due):'')+' · trykk for å velge dato</span>'
     +'<input type="date" id="kdate" value="'+ds+'" min="'+SEASON_START+'" max="'+SEASON_END+'" style="position:absolute;inset:0;opacity:0;width:100%;height:100%" aria-label="Velg dato"></div>'
-    +'<button data-nav="1" aria-label="Neste dag">›</button></div>'
+    +'<button data-nav="1" aria-label="Neste dag">›</button><button data-nav="7" class="uke" aria-label="Neste uke">»</button></div>'
     +'<div class="daystrip">'+strip+'</div>';
   if(d.getDay()===1&&ds>=SEASON_START&&ds===dstr(today())&&veiedagUferdig(ds)){
     html+='<div class="banner warn" style="padding:9px 12px;font-size:.8rem">Mandag = veiedag: vekt, blodtrykk og blodsukker. '+(erMac()?hentKnapp('sm'):'<a href="#" data-go="hjem" style="color:inherit;font-weight:700">Se Hjem →</a>')+'</div>';
@@ -2537,14 +2545,15 @@ async function shareStartvekt(){
 function renderRapport(){
   const nr=nextReport();
   let html='<div class="banner info" style="font-size:.8rem">Rapporten sendes til <b>'+TERJE_EPOST+'</b> annenhver mandag <b>før kl. 14:00</b> – uansett høytider og egentreningsuker. Send så tidlig som mulig, da får du raskere tilbakemelding.</div>';
-  REPORTS.forEach((r,i)=>{
+  /* Rapporten som skal sendes øverst; sendte i arkiv (nyeste først), kommende sammenfoldet (Tronds ønske 30.11.2026). */
+  const kort=(r,i)=>{
     const st=reportStatus(r),pr=periodProgress(r);
     const badge=st==='sendt'?'<span class="badge good">Sendt</span>'
       :st==='forfalt'?'<span class="badge bad">Forfalt – lever likevel</span>'
       :st==='aktiv'?'<span class="badge warn">Pågår nå</span>'
       :'<span class="badge neutral">Kommende</span>';
     const hl=r.due===nr.due;
-    html+='<div class="rep" '+(hl?'style="border-color:var(--accent)"':'')+'>'
+    return '<div class="rep" '+(hl?'style="border-color:var(--accent)"':'')+'>'
       +'<div class="top"><span class="t">'+(r.final?'SISTE: torsdag ':'')+fmt(r.due)+' · uke '+r.weeks.join(' og ')+'</span>'+badge+'</div>'
       +'<div class="meta">Dekker '+fmt(r.from)+' – '+fmt(r.to)+' · '+pr.done+'/'+pr.total+' dager ført'
       +(r.final?' · + morgenvekt (sluttvekt) 24.06':'')
@@ -2556,7 +2565,15 @@ function renderRapport(){
       +'<a class="btn sec sm" data-mail="'+i+'" href="#">E-post</a>'
       +'<button class="btn ghost sm" data-sent="'+i+'">'+(DB.sent[r.due]?'Angre sendt':'Merk som sendt')+'</button>'
       +'</div></div>';
-  });
+  };
+  const idx=REPORTS.map((r,i)=>i);
+  const topp=idx.filter(i=>!DB.sent[REPORTS[i].due]&&(REPORTS[i].due===nr.due||reportStatus(REPORTS[i])==='forfalt'));
+  const kommende=idx.filter(i=>!DB.sent[REPORTS[i].due]&&!topp.includes(i));
+  const arkiv=idx.filter(i=>DB.sent[REPORTS[i].due]).reverse();
+  html+='<div class="repoverskrift">'+(topp.length>1?'Skal sendes':'Skal sendes nå')+'</div>';
+  html+=topp.length?topp.map(i=>kort(REPORTS[i],i)).join(''):'<div class="small" style="margin:0 2px 8px">Alle rapporter er sendt.</div>';
+  if(kommende.length)html+='<details class="repark"><summary>Kommende rapporter ('+kommende.length+')</summary>'+kommende.map(i=>kort(REPORTS[i],i)).join('')+'</details>';
+  if(arkiv.length)html+='<details class="repark"><summary>Arkiv – sendte rapporter ('+arkiv.length+')</summary>'+arkiv.map(i=>kort(REPORTS[i],i)).join('')+'</details>';
   V.innerHTML=html;
   V.querySelectorAll('[data-prev]').forEach(b=>b.addEventListener('click',async()=>{
     const r=REPORTS[+b.dataset.prev];
