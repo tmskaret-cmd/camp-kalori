@@ -1986,7 +1986,9 @@ function analyserDag(ds){
   const egg=felt.reduce((s,f)=>s+eggAntall(f.t),0),eggBrod=egg-eggM;
   const eggmiddag=!!(middag&&(EGG_RETT_RE.test(middag.t.toLowerCase())||eggM>=2));
   const protein=felt.map(f=>{const k=proteinkilder(f.t);const erMiddag=!!(middag&&f.k===middag.k);const skiver=erMiddag?0:Math.max(1,skiverIMaaltid(f.t));
-    return {k:f.k,kilder:k,skiver,for_mange:erMiddag?k.length>1:k.length>skiver};});
+    /* Taco/wrap-middagene beholdes som de er (Tronds valg 30.11.2026) – ingen merknad om proteinkilder der. */
+    const taco=erMiddag&&/taco|wraps?(?![\p{L}])|tortilla|fajitas/iu.test(f.t);
+    return {k:f.k,kilder:k,skiver,for_mange:taco?false:(erMiddag?k.length>1:k.length>skiver)};});
   const r={ds,felt,middag,mType,mTypeAuto,egg,eggM,eggBrod,eggmiddag,protein,
     maltider:felt.length,
     melk:Math.max(0,melk+(just.melk||0)),
@@ -2032,7 +2034,7 @@ function merknaderFor(a,m){
   if(a.middag&&a.mType!=='ingen'&&!KARBO_MIDDAG_RE.test(uteAvDrikke(a.middag.t)))ut.push({type:'terje',felt:a.middag.k,tekst:navn(a.middag.k)+' (middag): ingen poteter, pasta, ris eller brød (Terje: karbohydrat til middagen)'});
   if(a.eggmiddag){
     if(a.eggM>3)ut.push({type:'terje',tekst:tN(a.eggM)+' egg i middagen (Terje: 3 til eggmiddag)'});
-    if(a.eggBrod>1)ut.push({type:'terje',tekst:tN(a.eggBrod)+' egg på brødet i tillegg til eggmiddagen (Terje: høyst 1 om dagen)'});
+    if(a.eggBrod>0)ut.push({type:'mine',tekst:'Egg på brødet samme dag som eggmiddag (din regel: ikke egg på brødet når det er egg til middag)'});
   }else if(a.egg>1)ut.push({type:'terje',tekst:tN(a.egg)+' egg i dag (Terje: høyst 1, eller 3 når middagen er egg)'});
   a.protein.filter(p=>p.for_mange).forEach(p=>ut.push({type:'terje',felt:p.k,tekst:navn(p.k)+': '+p.kilder.length+' proteinkilder ('+p.kilder.join(', ')+')'+(a.middag&&p.k===a.middag.k?' (Terje: én per måltid)':' på '+p.skiver+' skive'+(p.skiver>1?'r':'')+' (Terje: ett proteinpålegg per skive)')}));
   if(a.fetfiskP&&a.mType==='fetfisk')ut.push({type:'terje',tekst:'Fet fisk både på brødet og til middag (Terje: ikke samme dag)'});
