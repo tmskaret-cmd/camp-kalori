@@ -330,6 +330,11 @@ details.tld[open] summary{margin-bottom:6px}
 .pille.over{background:var(--bad-soft);border-color:#efc7c6}
 .pille.over .pv{color:var(--bad)}
 .pille.plan{border-style:dashed}
+.pille .pv .rest{color:var(--good)}
+.pille .pv .tom{color:var(--text-3)}
+.pille.over .pv .rest{color:var(--bad)}
+.pille .pv .av{font-size:.7rem;color:var(--text);font-weight:500}
+.pille.over .pv .av{color:var(--bad)}
 .tltips{margin-top:8px;font-size:.78rem;line-height:1.4;color:var(--text-2)}
 .tltips div+div{margin-top:3px}
 .tlsum{font-weight:500;color:var(--text-2)}
@@ -2092,6 +2097,12 @@ function analyserUke(ds){
 }
 
 /* ---- visning ---- */
+/* Kvotepille: grønt tall = igjen (teller ned), «igjen av grense»; 0 grått; over grensen rødt «N over av grense». */
+function kvote(navn,igjen,grense,data,ferdigTilstand){
+  if(igjen<0)return pille(navn,'<span class="rest">'+(-igjen)+'</span><span class="av"> over av '+grense+'</span>','','over',data);
+  if(igjen===0)return pille(navn,(ferdigTilstand==='ok'?'✓ ':'')+'<span class="tom">0</span><span class="av"> igjen av '+grense+'</span>','',ferdigTilstand||'',data);
+  return pille(navn,'<span class="rest">'+igjen+'</span><span class="av"> igjen av '+grense+'</span>','',ferdigTilstand==='ok'?'':(ferdigTilstand||''),data);
+}
 function pille(navn,verdi,maal,tilstand,data){
   return '<button type="button" class="pille '+tilstand+'" '+(data||'')+'><span class="pn">'+navn+'</span><span class="pv">'+verdi+(maal?'<small> '+maal+'</small>':'')+'</span></button>';
 }
@@ -2133,20 +2144,29 @@ function tellerHtml(ds){
   // pålegg i uka – alltid synlig
   const ukeFerdig=dstr(addD(pd(mondayOf(ds)),6))<iDag;
   h+='<div class="tlpaalegg"><b>Pålegg uke '+isoWeek(pd(ds)).week+'</b><div class="piller">';
-  if(u.over.fiskSkiver)h+=pille('Fet fisk på brød','over','· har '+u.fetfiskS,'over','data-uke="1"');
-  else if(u.paaleggsuke)h+=pille('Fet fisk på brød, krav',u.fiskMangler>0?u.fiskMangler:'✓','· har '+u.fetfiskS+' av '+FETFISK_PAALEGG_MAKS,u.fiskMangler>0?(ukeFerdig?'over':''):'ok','data-uke="1"');
+  if(u.fetfiskS>FETFISK_PAALEGG_MAKS)h+=kvote('Fet fisk på brød',FETFISK_PAALEGG_MAKS-u.fetfiskS,FETFISK_PAALEGG_MAKS,'data-uke="1"');
+  else if(u.over.fiskSkiver)h+=pille('Fet fisk på brød','over','· har '+u.fetfiskS,'over','data-uke="1"');
+  else if(u.paaleggsuke)h+=kvote('Fet fisk på brød',u.fiskMangler,FETFISK_PAALEGG_MAKS,'data-uke="1"',u.fiskMangler>0?(ukeFerdig?'over':''):'ok');
   else if(u.middagsuke)h+=pille('Fet fisk på brød','0','· middagsuke','ok','data-uke="1"');
-  else h+=pille('Fet fisk på brød','≤ '+u.igjen.fiskSkiver,'· har '+u.fetfiskS,'','data-uke="1"');
-  h+=pille('Rødt på brød',u.over.rodtSkiver?'over':u.igjen.rodtSkiver,'· har '+u.rodtS,u.over.rodtSkiver?'over':'','data-uke="1"');
-  h+='</div></div>';
+  else h+=kvote('Fet fisk på brød',u.igjen.fiskSkiver,FETFISK_PAALEGG_MAKS,'data-uke="1"');
+  const rodtGrense=n=>Math.max(0,Math.floor((ROD_UKE_G-n*ROD_MIDDAG_G)/ROD_SKIVE_G));
+  h+=kvote('Rødt på brød',rodtGrense(u.sum('rodt'))-u.rodtS,rodtGrense(u.sum('rodt')),'data-uke="1"');
+  h+='</div>';
+  /* Felles pott: en ny rødt kjøtt-middag senker grensen på brødet med ca. 9 skiver. */
+  if(u.igjen.rodt>0&&u.rodtS>rodtGrense(u.sum('rodt')+1))
+    h+='<div class="small" style="margin-top:6px;color:#9a6700">⚠ Middag nr. '+(u.sum('rodt')+1)+' med rødt kjøtt senker grensen på brødet til '+rodtGrense(u.sum('rodt')+1)+' skiver, og du har spist '+u.rodtS+'.</div>';
+  h+='</div>';
   // uka
   const restListe=[['rodt','rødt kjøtt'],['fetfisk','fet fisk'],['hvitfisk','hvit fisk'],['kylling','kylling'],['skalldyr','skalldyr']]
     .filter(([k])=>u.igjen[k]>0).map(([k,n])=>u.igjen[k]+' '+n);
   if(u.fiskMangler)restListe.push(u.fiskMangler+' skive'+(u.fiskMangler>1?'r':'')+' fet fisk');
   const nOver=Object.values(u.over).filter(Boolean).length;
   h+='<details class="tld" data-tk="uke"'+(åpen.uke?' open':'')+'><summary><b>Uke '+isoWeek(pd(ds)).week+'</b> <span class="tlsum">· igjen: '+(restListe.length?restListe.join(', '):'ingenting')+'</span>'+(nOver?' <span class="badge bad">'+nOver+' over</span>':'')+'</summary><div class="piller">';
-  const wk=(navn,k)=>{const p=u.plan[k]||0,s=u.tell[k]||0;
-    return pille(navn,u.over[k]?'over':(u.igjen[k]>0?u.igjen[k]:'✓'),(p?'· '+(s?s+' + ':'')+p+' plan':'· '+s+' spist'),u.over[k]?'over':(u.igjen[k]>0?'':'ok'),'data-uke="1"');};
+  /* Rødt kjøtt og fet fisk mot taket; hvit fisk, kylling og skalldyr mot anbefalt 1 (over først ved taket 2). */
+  const wk=(navn,k)=>{
+    if(u.over[k])return kvote(navn,u.maks[k]-u.sum(k),u.maks[k],'data-uke="1"');
+    const grense=(k==='rodt'||k==='fetfisk')?u.maks[k]:1;
+    return kvote(navn,Math.max(0,grense-u.sum(k)),grense,'data-uke="1"');};
   h+=wk('Rødt kjøtt','rodt');
   h+=wk('Fet fisk','fetfisk');
   h+=wk('Hvit fisk','hvitfisk');
