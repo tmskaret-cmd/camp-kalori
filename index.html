@@ -842,6 +842,7 @@ const EGENTRENING=[
 ];
 function inEgentrening(ds){return EGENTRENING.some(r=>ds>=r[0]&&ds<=r[1]);}
 const RAA_TID_FRA='2026-11-30', RAA_TID_TIL='2026-12-20'; // uke 49-51: kl. 18.20-19.30
+const RAA_FAST_FRA='2027-01-05'; // Trond byttet til RAA-tid fra nyttår (SMS til Terje 20.12.2026)
 
 /* Innleveringsperioder: annenhver mandag fra 24.08.26; ekstra pga. uke 53; siste torsdag 24.06.27 */
 function buildReports(){
@@ -882,6 +883,7 @@ function buildSessions(){
 const SESSIONS=buildSessions();
 function sessionTime(sess){
   if(sess.date>=RAA_TID_FRA&&sess.date<=RAA_TID_TIL)return '18:20–19:30 (RAA-tid, uke 49–51)';
+  if(sess.date>=RAA_FAST_FRA)return '18:20–19:30 (RAA-tid)';
   const t=DB.profile.tider||{};
   const key=sess.dow===2?'tir':sess.dow===3?'ons':'tor'; // mandagsøkter følger torsdagstiden
   return (t[key]==='19'?'19:50–20:50':'17:00–18:00');
@@ -904,7 +906,7 @@ const EVENTS=[
  {d:'2026-11-30',type:'info',t:'Uke 49–51: treningene går på RAA-tid kl. 18:20–19:30',s:'Gjelder 30.11–20.12.'},
  {d:'2026-12-14',type:'info',t:'Siste treningsuke i 2026 (uke 51)',s:'Også start for prioritert påmelding til RAA 2027–2028 (14.12–31.12) hos Kathrine.'},
  {d:'2026-12-21',type:'egentrening',t:'Egentreningsuker jul og nyttår (uke 52–53)',s:'21.12–03.01. NB: kostholdsrapport skal leveres BÅDE mandag 28.12 og mandag 04.01 – 2026 har 53 uker.'},
- {d:'2027-01-05',type:'viktig',t:'Oppstart trening 2027',s:'Godt nytt treningsår!'},
+ {d:'2027-01-05',type:'viktig',t:'Oppstart trening 2027',s:'Godt nytt treningsår! Fra i dag trener du på RAA-tid kl. 18:20–19:30.'},
  {d:'2027-01-11',type:'frist',t:'Påmelding kostholdsmøte (uke 2)',s:'Meld deg på til Kathrine i løpet av uke 2 (11.–17.01). Ingen etterregistrering.'},
  {d:'2027-01-22',type:'moete',t:'Kostholdsmøte kl. 17:00–18:30',s:'Prioriter dette møtet.'},
  {d:'2027-02-22',type:'egentrening',t:'Egentreningsuke (uke 8)',s:'22.02–28.02.'},
@@ -2931,7 +2933,7 @@ function renderProfil(){
     +'<label class="f">Tirsdag</label>'+selT('tir')
     +'<label class="f">Onsdag</label>'+selT('ons')
     +'<label class="f">Torsdag</label>'+selT('tor')
-    +'<div class="small" style="margin-top:8px">Uke 49–51 (30.11–20.12) trener alle kl. 18:20–19:30 (RAA-tid). Flyttede mandagstreninger følger torsdagstiden din.</div></div>'
+    +'<div class="small" style="margin-top:8px">Uke 49–51 (30.11–20.12) trener alle kl. 18:20–19:30 (RAA-tid). Fra 05.01.2027 trener du fast på RAA-tid kl. 18:20–19:30. Flyttede mandagstreninger følger torsdagstiden din.</div></div>'
     +'<div class="btnrow"><button id="psave">Lagre profil</button></div>';
   bindBack();
   document.getElementById('psave').addEventListener('click',()=>{
