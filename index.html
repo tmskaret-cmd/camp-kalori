@@ -871,8 +871,8 @@ function buildSessions(){
     const ds=dstr(d);
     if(inEgentrening(ds))continue;
     if(ds==='2026-09-10'||ds==='2027-05-13')continue; // flyttet til mandag
+    if(ds==='2027-05-06')continue; // Kristi himmelfart: rød dag, studio stengt
     let note=null,warn=false;
-    if(ds==='2027-05-06'){warn=true;note='Kristi himmelfart (rød dag = studio stengt). Står ikke i planen – avklar med Terje.';}
     s.push({date:ds,dow,note,warn});
   }
   s.push({date:'2026-09-07',dow:1,note:'Flyttet fra torsdag 10.09 – samme treningstid som torsdag.',warn:false});
@@ -912,7 +912,7 @@ const EVENTS=[
  {d:'2027-01-22',type:'viktig',t:'Trening for påmeldte RAA 2027–2028 kl. 19:00–20:10',s:'Rett etter kostholdsmøtet. Terje melder deg på (SMS 21.12) – si fra til Terje om du ikke kan. Han sender SMS om tidspunktet.'},
  {d:'2027-02-22',type:'egentrening',t:'Egentreningsuke (uke 8)',s:'22.02–28.02.'},
  {d:'2027-03-22',type:'egentrening',t:'Egentreningsuker påske (uke 12–13)',s:'22.03–04.04. (I planen står dette under april, men ukene ligger i mars/første april-dager.)'},
- {d:'2027-05-06',type:'info',t:'Kristi himmelfart – rød dag (studio normalt stengt)',s:'Denne torsdagen er IKKE omtalt i planen. Avklar med Terje om treningen utgår eller flyttes.'},
+ {d:'2027-05-06',type:'info',t:'Kristi himmelfart – rød dag, studio stengt',s:'Ingen trening. Planen: «Røde dager er det studio stengt».'},
  {d:'2027-05-10',type:'info',t:'Trening flyttet: mandag i stedet for torsdag 13.05',s:'Samme treningstider gjelder.'},
  {d:'2027-05-17',type:'info',t:'Grunnlovsdag og 2. pinsedag – rød dag',s:'Studio stengt (mandag – ingen fast treningsdag).'},
  {d:'2027-05-17',type:'frist',t:'Påmelding 2. Happening (uke 20)',s:'Meld deg på til Kathrine i løpet av uke 20 (17.–23.05). Ingen etterregistrering.'},
