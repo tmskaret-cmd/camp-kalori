@@ -1890,6 +1890,13 @@ const KALDE_POTETER_RE=/kalde?\s+(?:kokte?\s+)?(?:små)?potet(?:er)?|(?:kokte?\s
 /* Terje: middagen skal ha en karbohydratkilde – poteter, pasta, ris, brød eller wrap (lagt inn 25.11.2026). */
 const KARBO_MIDDAG_RE=/potet|pommes|(?<![\p{L}])mos(?![\p{L}])|pasta|spagett|makaroni|lasagne|nudl|gnocchi|(?<![\p{L}])ris(?![\p{L}])|fullkornsris|basmati|risotto|bulgur|couscous|quinoa|perlebygg|brød|skive|wraps?(?![\p{L}])|tortilla|lompe|lefse|flatbrød|knekkebrød|pizza|baguett|rundstykke|ciabatta|pita|naan|taco|sushi|villris|quiche|(?<![\p{L}])pai(?![\p{L}])|spansk omelett/iu;
 function erBrodmaaltid(t){return BROD_RE.test(t)&&!MIDDAG_TEGN.test(t.replace(KALDE_POTETER_RE,' '));}
+/* Bare bær, frukt, søtt eller drikke er ikke middag – heller ikke når det er dagens siste måltid (rettet 26.12.2026). */
+const SOTT_RE=ordRe(['is','iskrem','kake','kaker','krumkake','krumkaker','pepperkake','pepperkaker','julekake','marsipan','sjokolade']);
+function erSmaamaaltid(t){
+  const lav=t.toLowerCase();
+  if(MIDDAG_TEGN.test(lav)||KARBO_MIDDAG_RE.test(lav)||EGG_RETT_RE.test(lav)||middagstype(lav)!=='annet')return false;
+  return [BAER_RE,FRUKT_RE,SOTT_RE].some(re=>finn(re,lav).length)||!/\p{L}/u.test(uteAvDrikke(lav));
+}
 function middagstype(t){
   const ren=t.replace(PAALEGG_FISK_FRASER,' ');
   for(const k of ['fetfisk','hvitfisk','skalldyr','kylling','rodt']){if(finn(MIDDAG_RE[k],ren.toLowerCase()).length)return k;}
@@ -1935,9 +1942,9 @@ function analyserDag(ds){
   const felt=MFELT.map(k=>({k,t:feltTekst(m,k)})).filter(f=>harInnhold(f.t));
   const alle=MFELT.concat(['annet']).map(k=>({k,t:feltTekst(m,k)})).filter(f=>f.t);
   const tekstAlle=alle.map(f=>f.t).join('\n');
-  // middag = siste måltid som ikke er et brødmåltid
+  // middag = siste måltid som verken er et brødmåltid eller et småmåltid (bær, frukt, søtt, drikke)
   let middag=null;
-  for(let i=felt.length-1;i>=0;i--){if(!erBrodmaaltid(felt[i].t)){middag=felt[i];break;}}
+  for(let i=felt.length-1;i>=0;i--){if(!erBrodmaaltid(felt[i].t)&&!erSmaamaaltid(felt[i].t)){middag=felt[i];break;}}
   let mType=middag?middagstype(middag.t):'ingen';
   const mTypeAuto=mType;
   if(m.middag)mType=m.middag;
