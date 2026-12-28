@@ -464,7 +464,7 @@ let storageOK=true, MEMSTORE=null;
 function defaultDB(){return {
   profile:{navn:'',hoyde:null,startvekt:null,maalEgen:null,maalTerje:null,maalDato:null,
            kroppPaaminn:'30',tider:{tir:'17',ons:'17',tor:'17'}},
-  weights:{}, meals:{}, meds:[], attendance:{}, sent:{}, blodsukker:{}, updated:null
+  weights:{}, meals:{}, meds:[], attendance:{}, sent:{}, blodsukker:{}, blodtrykk:{}, updated:null
 };}
 function loadDB(){
   try{
@@ -550,7 +550,7 @@ function photoIndexOf(list){
    Datafila ligger i det private lageret «camp-kalori-data» på GitHub, måltidsbildene som egne filer i bilder/.
    De samme reglene står i App/server/sky.py – endres det ene stedet, må det andre følge med. */
 const SYNK_FIL='camp-kalori-data.json';
-const SYNK_SAMLINGER=['weights','meals','attendance','sent','notater','blodsukker'];
+const SYNK_SAMLINGER=['weights','meals','attendance','sent','notater','blodsukker','blodtrykk'];
 const SKY_API='https://api.github.com',SKY_LAGER='camp-kalori-data',SKY_BILDER='bilder/',SKY_KEY='campkalori_sky';
 /* Tilkoblingen (nøkkel, eier, hva som sist ble synket) hører til enheten og ligger utenfor DB, så den aldri synkes. */
 let SKY={};
@@ -1482,12 +1482,14 @@ function bsSerie(){const b=DB.blodsukker||{};return Object.keys(b).sort().map(d=
 function erMac(){return /Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);}
 /* Knappen åpner campkalori://hent – Mac-programmet «Camp Kalori» tar imot den. Virker bare på Mac-en. */
 function hentKnapp(cls){return erMac()?'<a class="btn '+(cls||'sm')+'" href="campkalori://hent">Hent vekt, blodtrykk og blodsukker</a>':'';}
-function veiedagUferdig(ts){return DB.weights[ts]==null||!(DB.blodsukker||{})[ts];}
+/* Feltet «I dag er veiedag» forsvinner når dagens vekt og blodtrykk er hentet (Tronds ønske 28.12.2026).
+   Mangler nytt blodsukker, sier blodsukkerkortet fra (bsKort). DB.blodtrykk[dato]={s,d,kl}, ført av «Hent». */
+function veiedagUferdig(ts){return DB.weights[ts]==null||!(DB.blodtrykk||{})[ts];}
 function veiedagBanner(ts){
   const li=(ok,txt)=>'<li>'+txt+(ok?' <b>✓</b>':'')+'</li>';
   return '<div class="banner warn"><b>I dag er veiedag.</b><ol style="margin:6px 0 8px 18px;padding:0">'
     +li(DB.weights[ts]!=null,'Vei deg om morgenen.')
-    +li(false,'Mål blodtrykket med BPM Connect.')
+    +li(!!(DB.blodtrykk||{})[ts],'Mål blodtrykket med BPM Connect.')
     +li(!!(DB.blodsukker||{})[ts],'Eksporter blodsukkeret fra Contour-appen (CSV) og lagre fila med «Arkiver i Filer» i iCloud Drive → Contour.')
     +'</ol>'+(erMac()?hentKnapp('sm')+' <a href="#" data-go="vekt" style="color:inherit;font-weight:700;margin-left:6px">eller registrer vekten selv →</a>'
       :'Trykk så «Hent» i Camp Kalori på Mac-en – eller <a href="#" data-go="vekt" style="color:inherit;font-weight:700">registrer vekten selv →</a>')
@@ -1529,7 +1531,7 @@ function bsKort(){
     +'<div class="stat"><div class="v '+kl(s7)+'">'+(s7!=null?tN(s7):'–')+'</div><div class="l">snitt siste 7 dager</div></div>'
     +'<div class="stat"><div class="v '+kl(f7)+'">'+(f7!=null?tN(f7):'–')+'</div><div class="l">snitt uka før</div></div>'
     +'</div><div class="chartbox" style="margin-top:10px">'+bsGraf(ser)+'</div>'
-    +(dager>7?'<div class="banner warn" style="margin-top:8px">Siste blodsukker i appen er '+dager+' dager gammelt. Eksporter CSV fra Contour-appen til iCloud Drive → Contour'+(erMac()?' og trykk Hent.':' og trykk «Hent» på Mac-en.')+'</div>':'')
+    +(dager>=7?'<div class="banner warn" style="margin-top:8px">Siste blodsukker i appen er '+dager+' dager gammelt. Eksporter CSV fra Contour-appen til iCloud Drive → Contour'+(erMac()?' og trykk Hent.':' og trykk «Hent» på Mac-en.')+'</div>':'')
     +(erMac()?'<div class="btnrow">'+hentKnapp('sec sm')+'</div>':'')
     +'</div>';
 }
