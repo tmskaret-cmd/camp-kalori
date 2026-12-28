@@ -1427,6 +1427,7 @@ function renderHjem(){
   }
 
   html+=bsKort();
+  html+=btKort();
   html+='<div id="kroppRem"></div>';
 
   // Kommende hendelser
@@ -1483,7 +1484,7 @@ function erMac(){return /Macintosh/.test(navigator.userAgent)&&!(navigator.maxTo
 /* Knappen åpner campkalori://hent – Mac-programmet «Camp Kalori» tar imot den. Virker bare på Mac-en. */
 function hentKnapp(cls){return erMac()?'<a class="btn '+(cls||'sm')+'" href="campkalori://hent">Hent vekt, blodtrykk og blodsukker</a>':'';}
 /* Feltet «I dag er veiedag» forsvinner når dagens vekt og blodtrykk er hentet (Tronds ønske 28.12.2026).
-   Mangler nytt blodsukker, sier blodsukkerkortet fra (bsKort). DB.blodtrykk[dato]={s,d,kl}, ført av «Hent». */
+   Mangler nytt blodsukker, sier blodsukkerkortet fra (bsKort). DB.blodtrykk[dato]={s,d,p,kl,n}, ført av «Hent». */
 function veiedagUferdig(ts){return DB.weights[ts]==null||!(DB.blodtrykk||{})[ts];}
 function veiedagBanner(ts){
   const li=(ok,txt)=>'<li>'+txt+(ok?' <b>✓</b>':'')+'</li>';
@@ -1534,6 +1535,22 @@ function bsKort(){
     +(dager>=7?'<div class="banner warn" style="margin-top:8px">Siste blodsukker i appen er '+dager+' dager gammelt. Eksporter CSV fra Contour-appen til iCloud Drive → Contour'+(erMac()?' og trykk Hent.':' og trykk «Hent» på Mac-en.')+'</div>':'')
     +(erMac()?'<div class="btnrow">'+hentKnapp('sec sm')+'</div>':'')
     +'</div>';
+}
+/* Blodtrykk fra BPM Connect. Grensen hjemme er 135/85 (ESH) og gjelder gjennomsnittet, se «Helsemåling hjemme» i håndboka. */
+const BT_GRENSE=[135,85];
+function btKort(){
+  const b=DB.blodtrykk||{},ser=Object.keys(b).sort().reverse().map(d=>Object.assign({dato:d},b[d]));
+  if(!ser.length)return '';
+  const fem=ser.slice(0,5),sn=k=>Math.round(fem.reduce((s,x)=>s+x[k],0)/fem.length);
+  const over=(s,d)=>s>=BT_GRENSE[0]||d>=BT_GRENSE[1],kl=(s,d)=>over(s,d)?'bad':'good';
+  return '<div class="card"><h2>Blodtrykk<span class="mini">under 135/85 hjemme</span></h2>'
+    +'<div class="statrow">'
+    +'<div class="stat"><div class="v '+kl(ser[0].s,ser[0].d)+'">'+ser[0].s+'/'+ser[0].d+'</div><div class="l">siste ('+fmtShort(ser[0].dato)+')</div></div>'
+    +'<div class="stat"><div class="v '+kl(sn('s'),sn('d'))+'">'+sn('s')+'/'+sn('d')+'</div><div class="l">snitt siste '+fem.length+'</div></div>'
+    +'<div class="stat"><div class="v">'+(ser[0].p||'–')+'</div><div class="l">puls sist</div></div>'
+    +'</div><div class="tabell" style="margin-top:10px"><table><thead><tr><th>Dato</th><th>Kl.</th><th>Blodtrykk</th><th>Puls</th></tr></thead><tbody>'
+    +ser.slice(0,10).map(x=>'<tr><td>'+fmt(x.dato)+'</td><td>'+(x.kl||'')+'</td><td><b>'+x.s+'/'+x.d+'</b>'+(x.n>1?' (snitt av '+x.n+')':'')+(over(x.s,x.d)?' – over grensen':'')+'</td><td>'+(x.p||'–')+'</td></tr>').join('')
+    +'</tbody></table></div><div class="small">Grensen gjelder gjennomsnittet, ikke én enkelt måling. Målet ditt avtaler du med legen.</div></div>';
 }
 function startWeight(){if(DB.profile.startvekt!=null)return DB.profile.startvekt;if(DB.weights[SEASON_START]!=null)return DB.weights[SEASON_START];const s=weightSeries();return s.length?s[0].v:null;}
 function goalWeight(){return DB.profile.maalTerje!=null?DB.profile.maalTerje:DB.profile.maalEgen;}
