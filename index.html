@@ -602,9 +602,9 @@ function synkFlett(a,b){
       &&utenMiddag(pb[k])===utenMiddag(pa[k])){
       fraB=true;                                       /* reparasjon: rettet middagstype som innlastingen slettet (se migrerMaaltider) */
     }else if(ta===tb){
-      if(ta)return;                                    /* samme versjon */
       if(!(k in pb))return;
-      if(!(k in pa))fraB=true;                         /* bare b har posten (gamle, ustemplede data) */
+      if(!(k in pa))fraB=true;                         /* bare b har posten: ustemplede data, eller en eldre app som tok stempelet, men ikke posten */
+      else if(ta)return;                               /* samme versjon */
       else if(k==='profile|'&&profilTom(pa[k])!==profilTom(pb[k]))fraB=profilTom(pa[k]);
       else fraB=(b.updated||'')>(a.updated||'')&&JSON.stringify(pa[k])!==JSON.stringify(pb[k]);
     }else fraB=tb>ta;
